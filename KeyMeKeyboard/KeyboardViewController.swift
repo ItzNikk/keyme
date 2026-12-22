@@ -49,6 +49,7 @@ final class KeyboardViewController: UIInputViewController,
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
+        applyTheme()
         refreshAutoCapitalization()
         refreshSuggestions()
     }
@@ -56,7 +57,6 @@ final class KeyboardViewController: UIInputViewController,
     private func setupViews() {
         view.backgroundColor = .clear
 
-        // Native Liquid Glass floating tray (iOS 26/27 style)
         glassBackdrop.translatesAutoresizingMaskIntoConstraints = false
         glassBackdrop.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         glassBackdrop.layer.borderWidth = 0.5
@@ -94,10 +94,25 @@ final class KeyboardViewController: UIInputViewController,
         updateHeightConstraint()
     }
 
+    private func returnKeyLabel() -> String {
+        switch textDocumentProxy.returnKeyType {
+        case .go: return "go"
+        case .search: return "search"
+        case .send: return "send"
+        case .done: return "done"
+        case .next: return "next"
+        case .join: return "join"
+        case .route: return "route"
+        case .continue: return "continue"
+        default: return "return"
+        }
+    }
+
     private func updateHeightConstraint() {
-        let baseHeight: CGFloat = showNumberRow ? 268 : 220
+        // Matches exact row heights: 42*4 + 11*3 + 10 = 211 (without number row), + 35 + 11 = 257 (with number row)
+        let keysHeight: CGFloat = showNumberRow ? 257 : 211
         let aiExtra: CGFloat = isAIMode ? 78 : 0
-        let totalHeight = isEmojiMode ? 270 : (baseHeight + 44 + aiExtra)
+        let totalHeight = isEmojiMode ? 270 : (keysHeight + 46 + aiExtra)
 
         if let existing = heightConstraint {
             existing.constant = totalHeight
@@ -128,7 +143,8 @@ final class KeyboardViewController: UIInputViewController,
             theme: theme,
             page: currentPage,
             shiftState: shiftState,
-            showNumberRow: showNumberRow
+            showNumberRow: showNumberRow,
+            returnKeyTitle: returnKeyLabel()
         )
         if isEmojiMode {
             emojiPicker.apply(theme: theme)
@@ -173,7 +189,8 @@ final class KeyboardViewController: UIInputViewController,
             theme: KeyboardTheme.resolve(for: traitCollection),
             page: currentPage,
             shiftState: shiftState,
-            showNumberRow: showNumberRow
+            showNumberRow: showNumberRow,
+            returnKeyTitle: returnKeyLabel()
         )
     }
 
@@ -407,5 +424,9 @@ final class KeyboardViewController: UIInputViewController,
         KeyMeSettings.shared.recordWordUsage(top)
         suggestionBar.updateSuggestions(candidates)
         refreshAutoCapitalization()
+    }
+
+    func keyboardLayout(_ layout: KeyboardLayoutView, didMoveCursorBy offset: Int) {
+        textDocumentProxy.adjustTextPosition(byCharacterOffset: offset)
     }
 }
