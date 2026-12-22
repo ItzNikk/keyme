@@ -89,6 +89,10 @@ jobs:
           echo "=== Embedded Extensions ==="
           ls -la build/Payload/KeyMe.app/PlugIns || true
 
+          echo "=== Verify KeyMeKeyboard.appex Info.plist contains NSExtension ==="
+          plutil -p build/Payload/KeyMe.app/PlugIns/KeyMeKeyboard.appex/Info.plist
+          plutil -extract NSExtension.NSExtensionPointIdentifier raw build/Payload/KeyMe.app/PlugIns/KeyMeKeyboard.appex/Info.plist
+
           (cd build && zip -r -1 ../KeyMe.ipa Payload)
           ls -lh KeyMe.ipa
 

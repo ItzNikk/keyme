@@ -25,8 +25,6 @@ targets:
     sources:
       - path: KeyMe
       - path: Shared
-    info:
-      path: KeyMe/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.keyme.app
@@ -44,8 +42,6 @@ targets:
     sources:
       - path: KeyMeKeyboard
       - path: Shared
-    info:
-      path: KeyMeKeyboard/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.keyme.app.keyboard
