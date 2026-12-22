@@ -28,18 +28,20 @@ final class AIToolbarView: UIView {
     }
 
     private func setupUI() {
+        backgroundColor = .clear
+
         headerStack.axis = .horizontal
         headerStack.alignment = .center
         headerStack.spacing = 8
         headerStack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(headerStack)
 
-        statusLabel.font = .systemFont(ofSize: 12, weight: .semibold)
+        statusLabel.font = .systemFont(ofSize: 12, weight: .medium)
         statusLabel.text = "Private • \(KeyMeAIEngine.shared.statusSummary)"
         headerStack.addArrangedSubview(statusLabel)
 
         spinner.hidesWhenStopped = true
-        spinner.transform = CGAffineTransform(scaleX: 0.75, y: 0.75)
+        spinner.transform = CGAffineTransform(scaleX: 0.72, y: 0.72)
         headerStack.addArrangedSubview(spinner)
 
         let spacer = UIView()
@@ -61,7 +63,7 @@ final class AIToolbarView: UIView {
         addSubview(scrollView)
 
         chipsStack.axis = .horizontal
-        chipsStack.spacing = 8
+        chipsStack.spacing = 7
         chipsStack.alignment = .center
         chipsStack.translatesAutoresizingMaskIntoConstraints = false
         scrollView.addSubview(chipsStack)
@@ -69,8 +71,10 @@ final class AIToolbarView: UIView {
         for action in KeyMeAIAction.allCases {
             let btn = UIButton(type: .system)
             btn.setTitle(action.title, for: .normal)
-            btn.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
-            btn.layer.cornerRadius = 15
+            btn.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
+            btn.layer.cornerRadius = 16
+            btn.layer.cornerCurve = .continuous
+            btn.layer.borderWidth = 0.5
             btn.contentEdgeInsets = UIEdgeInsets(top: 7, left: 14, bottom: 7, right: 14)
             btn.tag = KeyMeAIAction.allCases.firstIndex(of: action) ?? 0
             btn.addTarget(self, action: #selector(chipTapped(_:)), for: .touchUpInside)
@@ -79,15 +83,15 @@ final class AIToolbarView: UIView {
         }
 
         NSLayoutConstraint.activate([
-            headerStack.topAnchor.constraint(equalTo: topAnchor, constant: 6),
+            headerStack.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             headerStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
             headerStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            headerStack.heightAnchor.constraint(equalToConstant: 24),
+            headerStack.heightAnchor.constraint(equalToConstant: 22),
 
-            scrollView.topAnchor.constraint(equalTo: headerStack.bottomAnchor, constant: 6),
+            scrollView.topAnchor.constraint(equalTo: headerStack.bottomAnchor, constant: 5),
             scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
+            scrollView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
 
             chipsStack.topAnchor.constraint(equalTo: scrollView.topAnchor),
             chipsStack.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
@@ -98,7 +102,7 @@ final class AIToolbarView: UIView {
     }
 
     func apply(theme: KeyboardTheme) {
-        backgroundColor = theme.suggestionBackground
+        backgroundColor = .clear
         statusLabel.textColor = theme.secondaryText
         closeButton.tintColor = theme.secondaryText
         undoButton.setTitleColor(theme.accent, for: .normal)
@@ -107,10 +111,11 @@ final class AIToolbarView: UIView {
         for btn in chipButtons {
             btn.backgroundColor = theme.keyBackground
             btn.setTitleColor(theme.keyText, for: .normal)
+            btn.layer.borderColor = theme.keyBorder.cgColor
             btn.layer.shadowColor = theme.keyShadow.cgColor
             btn.layer.shadowOffset = CGSize(width: 0, height: 1)
-            btn.layer.shadowOpacity = 0.6
-            btn.layer.shadowRadius = 0
+            btn.layer.shadowOpacity = 1.0
+            btn.layer.shadowRadius = 1.0
         }
     }
 
@@ -124,7 +129,7 @@ final class AIToolbarView: UIView {
         }
         for btn in chipButtons {
             btn.isEnabled = !loading
-            btn.alpha = loading ? 0.6 : 1.0
+            btn.alpha = loading ? 0.55 : 1.0
         }
     }
 

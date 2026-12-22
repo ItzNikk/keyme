@@ -108,7 +108,7 @@ final class EmojiPickerView: UIView, UICollectionViewDataSource, UICollectionVie
 
     func apply(theme: KeyboardTheme) {
         self.currentTheme = theme
-        backgroundColor = theme.background
+        backgroundColor = .clear
         categoryTitleLabel.textColor = theme.secondaryText
         abcButton.setTitleColor(theme.keyText, for: .normal)
         backspaceButton.tintColor = theme.keyText

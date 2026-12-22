@@ -6,6 +6,7 @@ final class KeyboardViewController: UIInputViewController,
                                     EmojiPickerViewDelegate,
                                     KeyboardLayoutViewDelegate {
 
+    private let glassBackdrop = KeyboardTheme.makeGlassView(isDark: false, cornerRadius: 26, interactive: false)
     private let rootStack = UIStackView()
     private let suggestionBar = SuggestionBarView()
     private let aiToolbar = AIToolbarView()
@@ -53,10 +54,18 @@ final class KeyboardViewController: UIInputViewController,
     }
 
     private func setupViews() {
+        view.backgroundColor = .clear
+
+        // Native Liquid Glass floating tray (iOS 26/27 style)
+        glassBackdrop.translatesAutoresizingMaskIntoConstraints = false
+        glassBackdrop.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        glassBackdrop.layer.borderWidth = 0.5
+        view.addSubview(glassBackdrop)
+
         rootStack.axis = .vertical
         rootStack.spacing = 0
         rootStack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(rootStack)
+        glassBackdrop.contentView.addSubview(rootStack)
 
         suggestionBar.delegate = self
         suggestionBar.heightAnchor.constraint(equalToConstant: 42).isActive = true
@@ -64,26 +73,31 @@ final class KeyboardViewController: UIInputViewController,
 
         aiToolbar.delegate = self
         aiToolbar.isHidden = true
-        aiToolbar.heightAnchor.constraint(equalToConstant: 80).isActive = true
+        aiToolbar.heightAnchor.constraint(equalToConstant: 78).isActive = true
         rootStack.addArrangedSubview(aiToolbar)
 
         layoutView.delegate = self
         rootStack.addArrangedSubview(layoutView)
 
         NSLayoutConstraint.activate([
-            rootStack.topAnchor.constraint(equalTo: view.topAnchor),
-            rootStack.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            rootStack.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            rootStack.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            glassBackdrop.topAnchor.constraint(equalTo: view.topAnchor, constant: 2),
+            glassBackdrop.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 2),
+            glassBackdrop.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -2),
+            glassBackdrop.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            rootStack.topAnchor.constraint(equalTo: glassBackdrop.contentView.topAnchor, constant: 2),
+            rootStack.leadingAnchor.constraint(equalTo: glassBackdrop.contentView.leadingAnchor, constant: 2),
+            rootStack.trailingAnchor.constraint(equalTo: glassBackdrop.contentView.trailingAnchor, constant: -2),
+            rootStack.bottomAnchor.constraint(equalTo: glassBackdrop.contentView.bottomAnchor, constant: -2)
         ])
 
         updateHeightConstraint()
     }
 
     private func updateHeightConstraint() {
-        let baseHeight: CGFloat = showNumberRow ? 268 : 222
-        let aiExtra: CGFloat = isAIMode ? 80 : 0
-        let totalHeight = isEmojiMode ? 268 : (baseHeight + 42 + aiExtra)
+        let baseHeight: CGFloat = showNumberRow ? 268 : 220
+        let aiExtra: CGFloat = isAIMode ? 78 : 0
+        let totalHeight = isEmojiMode ? 270 : (baseHeight + 44 + aiExtra)
 
         if let existing = heightConstraint {
             existing.constant = totalHeight
@@ -97,7 +111,12 @@ final class KeyboardViewController: UIInputViewController,
 
     private func applyTheme() {
         let theme = KeyboardTheme.resolve(for: traitCollection)
-        view.backgroundColor = theme.background
+        view.backgroundColor = .clear
+
+        KeyboardTheme.updateGlassView(glassBackdrop, isDark: theme.isDark, cornerRadius: 26, interactive: false)
+        glassBackdrop.contentView.backgroundColor = theme.trayTint
+        glassBackdrop.layer.borderColor = theme.keyBorder.withAlphaComponent(0.55).cgColor
+
         suggestionBar.apply(
             theme: theme,
             aiActive: isAIMode,
@@ -113,6 +132,7 @@ final class KeyboardViewController: UIInputViewController,
         )
         if isEmojiMode {
             emojiPicker.apply(theme: theme)
+            emojiPicker.backgroundColor = .clear
         }
     }
 

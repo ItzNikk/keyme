@@ -16,7 +16,6 @@ final class SuggestionBarView: UIView {
     private let numberToggleButton = UIButton(type: .system)
     private var suggestionButtons: [UIButton] = []
     private var dividers: [UIView] = []
-    private var currentTheme: KeyboardTheme = .light
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -28,6 +27,8 @@ final class SuggestionBarView: UIView {
     }
 
     private func setupUI() {
+        backgroundColor = .clear
+
         stackView.axis = .horizontal
         stackView.alignment = .center
         stackView.spacing = 4
@@ -35,21 +36,24 @@ final class SuggestionBarView: UIView {
         addSubview(stackView)
 
         NSLayoutConstraint.activate([
-            stackView.topAnchor.constraint(equalTo: topAnchor, constant: 2),
+            stackView.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             stackView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
-            stackView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
-            stackView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6)
+            stackView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            stackView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8)
         ])
 
-        // AI quick-toggle button
-        aiButton.setImage(UIImage(systemName: "sparkles"), for: .normal)
-        aiButton.layer.cornerRadius = 8
-        aiButton.widthAnchor.constraint(equalToConstant: 36).isActive = true
-        aiButton.heightAnchor.constraint(equalToConstant: 32).isActive = true
+        let iconConfig = UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)
+
+        // Subtle Apple-style Writing Tools / AI sparkles trigger
+        aiButton.setImage(UIImage(systemName: "sparkles", withConfiguration: iconConfig), for: .normal)
+        aiButton.layer.cornerRadius = 15
+        aiButton.layer.cornerCurve = .continuous
+        aiButton.widthAnchor.constraint(equalToConstant: 30).isActive = true
+        aiButton.heightAnchor.constraint(equalToConstant: 30).isActive = true
         aiButton.addTarget(self, action: #selector(aiTapped), for: .touchUpInside)
         stackView.addArrangedSubview(aiButton)
 
-        // 3 suggestion slots
+        // Native 3-column Apple predictive bar
         let suggestionContainer = UIStackView()
         suggestionContainer.axis = .horizontal
         suggestionContainer.distribution = .fillEqually
@@ -58,7 +62,7 @@ final class SuggestionBarView: UIView {
 
         for idx in 0..<3 {
             let btn = UIButton(type: .system)
-            btn.titleLabel?.font = .systemFont(ofSize: 15, weight: .regular)
+            btn.titleLabel?.font = .systemFont(ofSize: 16, weight: .regular)
             btn.titleLabel?.lineBreakMode = .byTruncatingTail
             btn.tag = idx
             btn.addTarget(self, action: #selector(suggestionTapped(_:)), for: .touchUpInside)
@@ -68,48 +72,51 @@ final class SuggestionBarView: UIView {
             if idx < 2 {
                 let divider = UIView()
                 divider.translatesAutoresizingMaskIntoConstraints = false
-                divider.widthAnchor.constraint(equalToConstant: 1 / UIScreen.main.scale).isActive = true
+                divider.widthAnchor.constraint(equalToConstant: 0.5).isActive = true
                 dividers.append(divider)
                 btn.addSubview(divider)
                 NSLayoutConstraint.activate([
                     divider.trailingAnchor.constraint(equalTo: btn.trailingAnchor),
-                    divider.topAnchor.constraint(equalTo: btn.topAnchor, constant: 7),
-                    divider.bottomAnchor.constraint(equalTo: btn.bottomAnchor, constant: -7)
+                    divider.topAnchor.constraint(equalTo: btn.topAnchor, constant: 8),
+                    divider.bottomAnchor.constraint(equalTo: btn.bottomAnchor, constant: -8)
                 ])
             }
         }
         stackView.addArrangedSubview(suggestionContainer)
 
-        // Number row quick toggle
+        // Compact minimal number row toggle (123 icon)
         numberToggleButton.setTitle("123", for: .normal)
         numberToggleButton.titleLabel?.font = .systemFont(ofSize: 11, weight: .semibold)
-        numberToggleButton.layer.cornerRadius = 8
+        numberToggleButton.layer.cornerRadius = 14
+        numberToggleButton.layer.cornerCurve = .continuous
         numberToggleButton.widthAnchor.constraint(equalToConstant: 34).isActive = true
-        numberToggleButton.heightAnchor.constraint(equalToConstant: 30).isActive = true
+        numberToggleButton.heightAnchor.constraint(equalToConstant: 28).isActive = true
         numberToggleButton.addTarget(self, action: #selector(numberToggleTapped), for: .touchUpInside)
         stackView.addArrangedSubview(numberToggleButton)
 
-        // Emoji toggle button
-        emojiButton.setImage(UIImage(systemName: "face.smiling"), for: .normal)
-        emojiButton.layer.cornerRadius = 8
-        emojiButton.widthAnchor.constraint(equalToConstant: 36).isActive = true
-        emojiButton.heightAnchor.constraint(equalToConstant: 32).isActive = true
+        // Subtle emoji toggle
+        emojiButton.setImage(UIImage(systemName: "face.smiling", withConfiguration: iconConfig), for: .normal)
+        emojiButton.layer.cornerRadius = 15
+        emojiButton.layer.cornerCurve = .continuous
+        emojiButton.widthAnchor.constraint(equalToConstant: 30).isActive = true
+        emojiButton.heightAnchor.constraint(equalToConstant: 30).isActive = true
         emojiButton.addTarget(self, action: #selector(emojiTapped), for: .touchUpInside)
         stackView.addArrangedSubview(emojiButton)
     }
 
     func apply(theme: KeyboardTheme, aiActive: Bool, emojiActive: Bool, numberRowShown: Bool) {
-        self.currentTheme = theme
-        backgroundColor = theme.suggestionBackground
+        backgroundColor = .clear
 
-        aiButton.tintColor = aiActive ? .white : theme.accent
-        aiButton.backgroundColor = aiActive ? theme.accent : theme.keyBackground.withAlphaComponent(0.55)
+        aiButton.tintColor = aiActive ? .white : theme.secondaryText
+        aiButton.backgroundColor = aiActive ? theme.accent : .clear
 
-        emojiButton.tintColor = emojiActive ? .white : theme.keyText
+        emojiButton.tintColor = emojiActive ? .white : theme.secondaryText
         emojiButton.backgroundColor = emojiActive ? theme.accent : .clear
 
-        numberToggleButton.setTitleColor(numberRowShown ? .white : theme.secondaryText, for: .normal)
-        numberToggleButton.backgroundColor = numberRowShown ? theme.accent.withAlphaComponent(0.85) : theme.keyBackground.withAlphaComponent(0.45)
+        numberToggleButton.setTitleColor(numberRowShown ? theme.keyText : theme.secondaryText, for: .normal)
+        numberToggleButton.backgroundColor = numberRowShown
+            ? theme.keyBackground.withAlphaComponent(theme.isDark ? 0.22 : 0.65)
+            : .clear
 
         for btn in suggestionButtons {
             btn.setTitleColor(theme.keyText, for: .normal)
@@ -124,7 +131,10 @@ final class SuggestionBarView: UIView {
             let title = idx < words.count ? words[idx] : ""
             btn.setTitle(title, for: .normal)
             btn.isEnabled = !title.isEmpty
-            btn.titleLabel?.font = .systemFont(ofSize: title.count == 1 ? 20 : 15, weight: idx == 0 ? .medium : .regular)
+            btn.titleLabel?.font = .systemFont(
+                ofSize: title.count == 1 ? 21 : 16,
+                weight: idx == 1 ? .regular : .regular
+            )
         }
     }
 
