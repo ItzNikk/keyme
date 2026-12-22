@@ -1,0 +1,66 @@
+name: KeyMe
+options:
+  bundleIdPrefix: com.keyme
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "26.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: "NO"
+    GENERATE_INFOPLIST_FILE: "NO"
+
+targets:
+  KeyMe:
+    type: application
+    platform: iOS
+    sources:
+      - path: KeyMe
+      - path: Shared
+    info:
+      path: KeyMe/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.keyme.app
+        INFOPLIST_FILE: KeyMe/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    dependencies:
+      - target: KeyMeKeyboard
+        embed: true
+
+  KeyMeKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: KeyMeKeyboard
+      - path: Shared
+    info:
+      path: KeyMeKeyboard/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.keyme.app.keyboard
+        INFOPLIST_FILE: KeyMeKeyboard/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        APPLICATION_EXTENSION_API_ONLY: "YES"
+        SKIP_INSTALL: "YES"
+
+schemes:
+  KeyMe:
+    build:
+      targets:
+        KeyMe: all
+        KeyMeKeyboard: all
+    run:
+      config: Debug
+    archive:
+      config: Release

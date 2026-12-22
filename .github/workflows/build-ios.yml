@@ -1,0 +1,89 @@
+name: Build KeyMe iOS IPA
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    name: Build KeyMe (Latest Xcode / iOS SDK)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest installed Xcode (iOS 27 / newest SDK)
+        shell: bash
+        run: |
+          echo "=== Available Xcode installations ==="
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
+
+          # Pick the highest version Xcode installed on the runner (prefers Xcode 27 -> 26 -> latest)
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Selecting: $LATEST_XCODE"
+          sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+
+          echo "=== Selected Xcode & SDKs ==="
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Install XcodeGen
+        shell: bash
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate KeyMe.xcodeproj
+        shell: bash
+        run: |
+          xcodegen generate --spec project.yml
+
+      - name: Build unsigned KeyMe.app + KeyMeKeyboard.appex (iOS Device)
+        shell: bash
+        run: |
+          xcodebuild clean build \
+            -project KeyMe.xcodeproj \
+            -scheme KeyMe \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+      - name: Package unsigned KeyMe.ipa
+        shell: bash
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/KeyMe.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: KeyMe.app not found at $APP_PATH"
+            exit 1
+          fi
+
+          rm -rf build/Payload KeyMe.ipa
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+
+          echo "=== Embedded Extensions ==="
+          ls -la build/Payload/KeyMe.app/PlugIns || true
+
+          (cd build && zip -r -9 ../KeyMe.ipa Payload)
+          ls -lh KeyMe.ipa
+
+      - name: Upload KeyMe.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeyMe-iOS-Unsigned-IPA
+          path: KeyMe.ipa
+          if-no-files-found: error
+          retention-days: 30
