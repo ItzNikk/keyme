@@ -10,10 +10,15 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-ios:
     name: Build KeyMe (Latest Xcode / iOS SDK)
-    runs-on: macos-latest
+    runs-on: macos-26
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
@@ -25,17 +30,18 @@ jobs:
           echo "=== Available Xcode installations ==="
           ls -d /Applications/Xcode*.app 2>/dev/null || true
 
-          # Pick the highest version Xcode installed on the runner (prefers Xcode 27 -> 26 -> latest)
           LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
           echo "Selecting: $LATEST_XCODE"
           sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
 
-          echo "=== Selected Xcode & SDKs ==="
           xcodebuild -version
-          xcodebuild -showsdks
+          xcodebuild -showsdks | grep iphoneos || xcodebuild -showsdks
 
-      - name: Install XcodeGen
+      - name: Install XcodeGen (fast, no brew auto-update)
         shell: bash
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
             brew install xcodegen
@@ -47,15 +53,20 @@ jobs:
         run: |
           xcodegen generate --spec project.yml
 
-      - name: Build unsigned KeyMe.app + KeyMeKeyboard.appex (iOS Device)
+      - name: Build unsigned KeyMe.app + KeyMeKeyboard.appex (Fast arm64)
         shell: bash
         run: |
-          xcodebuild clean build \
+          xcodebuild build \
             -project KeyMe.xcodeproj \
             -scheme KeyMe \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build/DerivedData \
+            -jobs "$(sysctl -n hw.ncpu)" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            DEBUG_INFORMATION_FORMAT=dwarf \
+            COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
@@ -77,7 +88,7 @@ jobs:
           echo "=== Embedded Extensions ==="
           ls -la build/Payload/KeyMe.app/PlugIns || true
 
-          (cd build && zip -r -9 ../KeyMe.ipa Payload)
+          (cd build && zip -r -1 ../KeyMe.ipa Payload)
           ls -lh KeyMe.ipa
 
       - name: Upload KeyMe.ipa artifact
