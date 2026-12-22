@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build-ios:
     name: Build KeyMe (Latest Xcode / iOS SDK)
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 10
 
     steps:
