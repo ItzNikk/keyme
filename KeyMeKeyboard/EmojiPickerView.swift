@@ -16,16 +16,16 @@ final class EmojiPickerView: UIView, UICollectionViewDataSource, UICollectionVie
     private let backspaceButton = UIButton(type: .system)
     private var categoryButtons: [UIButton] = []
 
-    private var activeCategoryIndex = 0 // 0 = Recents, 1... = EmojiCatalog.allCategories
+    private var activeCategoryIndex = 0 // 0 = Frequently Used, 1... = EmojiCatalog.allCategories
     private var displayedEmojis: [String] = []
     private var currentTheme: KeyboardTheme = .light
 
     override init(frame: CGRect) {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .horizontal
-        layout.minimumInteritemSpacing = 4
+        layout.minimumInteritemSpacing = 2
         layout.minimumLineSpacing = 4
-        layout.sectionInset = UIEdgeInsets(top: 4, left: 8, bottom: 4, right: 8)
+        layout.sectionInset = UIEdgeInsets(top: 2, left: 8, bottom: 2, right: 8)
         self.collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
         super.init(frame: frame)
         setupUI()
@@ -37,6 +37,8 @@ final class EmojiPickerView: UIView, UICollectionViewDataSource, UICollectionVie
     }
 
     private func setupUI() {
+        backgroundColor = .clear
+
         categoryTitleLabel.font = .systemFont(ofSize: 11, weight: .semibold)
         categoryTitleLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(categoryTitleLabel)
@@ -56,31 +58,33 @@ final class EmojiPickerView: UIView, UICollectionViewDataSource, UICollectionVie
         addSubview(bottomBar)
 
         abcButton.setTitle("ABC", for: .normal)
-        abcButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
+        abcButton.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
         abcButton.addTarget(self, action: #selector(abcTapped), for: .touchUpInside)
-        abcButton.widthAnchor.constraint(equalToConstant: 46).isActive = true
+        abcButton.widthAnchor.constraint(equalToConstant: 42).isActive = true
         bottomBar.addArrangedSubview(abcButton)
 
-        let recentBtn = makeCategoryButton(symbol: "🕒", tag: 0)
+        // Native monochrome SF Symbol category icons matching Apple's iOS Emoji keyboard
+        let recentBtn = makeCategoryButton(sfSymbol: "clock", tag: 0)
         categoryButtons.append(recentBtn)
         bottomBar.addArrangedSubview(recentBtn)
 
         for (i, cat) in EmojiCatalog.allCategories.enumerated() {
-            let btn = makeCategoryButton(symbol: cat.symbol, tag: i + 1)
+            let btn = makeCategoryButton(sfSymbol: cat.sfSymbol, tag: i + 1)
             categoryButtons.append(btn)
             bottomBar.addArrangedSubview(btn)
         }
 
-        backspaceButton.setImage(UIImage(systemName: "delete.left"), for: .normal)
+        let deleteCfg = UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)
+        backspaceButton.setImage(UIImage(systemName: "delete.left", withConfiguration: deleteCfg), for: .normal)
         backspaceButton.addTarget(self, action: #selector(backspaceTapped), for: .touchUpInside)
-        backspaceButton.widthAnchor.constraint(equalToConstant: 40).isActive = true
+        backspaceButton.widthAnchor.constraint(equalToConstant: 36).isActive = true
         bottomBar.addArrangedSubview(backspaceButton)
 
         NSLayoutConstraint.activate([
-            categoryTitleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            categoryTitleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 2),
             categoryTitleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
             categoryTitleLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-            categoryTitleLabel.heightAnchor.constraint(equalToConstant: 16),
+            categoryTitleLabel.heightAnchor.constraint(equalToConstant: 15),
 
             collectionView.topAnchor.constraint(equalTo: categoryTitleLabel.bottomAnchor, constant: 2),
             collectionView.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -89,19 +93,20 @@ final class EmojiPickerView: UIView, UICollectionViewDataSource, UICollectionVie
 
             bottomBar.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
             bottomBar.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
-            bottomBar.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
-            bottomBar.heightAnchor.constraint(equalToConstant: 36)
+            bottomBar.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            bottomBar.heightAnchor.constraint(equalToConstant: 34)
         ])
     }
 
-    private func makeCategoryButton(symbol: String, tag: Int) -> UIButton {
+    private func makeCategoryButton(sfSymbol: String, tag: Int) -> UIButton {
         let btn = UIButton(type: .system)
-        btn.setTitle(symbol, for: .normal)
-        btn.titleLabel?.font = .systemFont(ofSize: 18)
+        let cfg = UIImage.SymbolConfiguration(pointSize: 14.5, weight: .medium)
+        btn.setImage(UIImage(systemName: sfSymbol, withConfiguration: cfg), for: .normal)
         btn.tag = tag
-        btn.layer.cornerRadius = 8
-        btn.widthAnchor.constraint(equalToConstant: 30).isActive = true
-        btn.heightAnchor.constraint(equalToConstant: 30).isActive = true
+        btn.layer.cornerRadius = 14
+        btn.layer.cornerCurve = .continuous
+        btn.widthAnchor.constraint(equalToConstant: 28).isActive = true
+        btn.heightAnchor.constraint(equalToConstant: 28).isActive = true
         btn.addTarget(self, action: #selector(categoryTapped(_:)), for: .touchUpInside)
         return btn
     }
@@ -118,7 +123,7 @@ final class EmojiPickerView: UIView, UICollectionViewDataSource, UICollectionVie
     func loadCategory(index: Int) {
         activeCategoryIndex = index
         if index == 0 {
-            categoryTitleLabel.text = "RECENTS"
+            categoryTitleLabel.text = "FREQUENTLY USED"
             displayedEmojis = KeyMeSettings.shared.recentEmojis
         } else {
             let cat = EmojiCatalog.allCategories[index - 1]
@@ -133,7 +138,10 @@ final class EmojiPickerView: UIView, UICollectionViewDataSource, UICollectionVie
     private func refreshCategoryHighlights() {
         for btn in categoryButtons {
             let selected = btn.tag == activeCategoryIndex
-            btn.backgroundColor = selected ? currentTheme.keyBackground.withAlphaComponent(0.9) : .clear
+            btn.backgroundColor = selected
+                ? currentTheme.keyBackground.withAlphaComponent(currentTheme.isDark ? 0.30 : 0.72)
+                : .clear
+            btn.tintColor = selected ? currentTheme.keyText : currentTheme.secondaryText
         }
     }
 
@@ -156,7 +164,8 @@ final class EmojiPickerView: UIView, UICollectionViewDataSource, UICollectionVie
     }
 
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
-        let side = max(36, floor((collectionView.bounds.height - 20) / 4))
+        let rows: CGFloat = 5
+        let side = max(32, floor((collectionView.bounds.height - 16) / rows))
         return CGSize(width: side, height: side)
     }
 
