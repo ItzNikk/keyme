@@ -99,3 +99,22 @@ jobs:
           path: KeyMe.ipa
           if-no-files-found: error
           retention-days: 30
+
+      - name: Create GitHub Release with KeyMe.ipa
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: KeyMe v1.0.${{ github.run_number }}
+          body: |
+            Automated build of **KeyMe** (100% private iOS keyboard with on-device AI, number row, swipe typing, predictions, Apple Emoji, and Light/Dark mode).
+
+            ### Download & Install
+            1. Download `KeyMe.ipa` below.
+            2. Sideload using **SideStore**, **AltStore**, **Sideloadly**, or **Xcode**.
+            3. On iPhone: **Settings → General → Keyboard → Keyboards → Add New Keyboard… → KeyMe**.
+            4. Leave **Allow Full Access** **OFF** for total privacy.
+          files: KeyMe.ipa
+          make_latest: "true"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
